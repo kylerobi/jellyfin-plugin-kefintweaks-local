@@ -1,0 +1,11 @@
+[
+  {
+    "guid": "28e941fd-d39c-4120-9611-0236a240e950",
+    "name": "KefinTweaks Local",
+    "description": "Downloads KefinTweaks releases, serves them from your Jellyfin server instead of jsDelivr, and installs new releases automatically.",
+    "overview": "Self-host KefinTweaks and keep it up to date.",
+    "owner": "kylerobi",
+    "category": "General",
+    "versions": []
+  }
+]

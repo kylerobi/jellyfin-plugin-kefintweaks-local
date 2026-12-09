@@ -1,0 +1,73 @@
+# KefinTweaks Local for Jellyfin
+
+Self-hosts [KefinTweaks](https://github.com/ranaldsgift/KefinTweaks) on your Jellyfin server and keeps it up to date.
+
+KefinTweaks normally loads its scripts from jsDelivr (80+ files on a cold load). This plugin downloads each KefinTweaks release from GitHub, serves the files from Jellyfin itself at `/KefinTweaksLocal/files/`, and installs new releases on a schedule. No bind mounts, cron jobs or editing files inside the container.
+
+- **Automatic updates:** Dashboard → Scheduled Tasks → *Update KefinTweaks* runs at startup and every 6 hours by default. It uses the newest GitHub release (or the highest version tag if there are no releases).
+- **Rollback:** the previous version is kept. One click switches back, and again switches forward.
+- **Pin a version:** stay on a tag such as `v0.5.3` until you clear it.
+- **Safe updates:** a new version is downloaded and fully unpacked before it is switched on, so browsers never see half an update. If a download fails, nothing changes.
+- Tests, CI files, demo videos and release-notes images in the KefinTweaks source are skipped, so each stored version is about 45 MB.
+
+Requires **Jellyfin 12**. KefinTweaks itself still needs the [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) plugin.
+
+## 1. Install the plugin
+
+1. In Jellyfin, open **Dashboard → Plugins → Repositories**, click **+**, and add:
+   - Name: `KefinTweaks Local`
+   - URL: `https://raw.githubusercontent.com/kylerobi/jellyfin-plugin-kefintweaks-local/main/manifest.json`
+2. Open the plugin **Catalog**, find **KefinTweaks Local** (under *General*), and install it.
+3. Restart Jellyfin. On startup the plugin downloads the newest KefinTweaks release.
+
+## 2. Point KefinTweaks at your server
+
+Open **KefinTweaks Local** in the dashboard's left-hand menu. It shows the two values below already filled in for your server.
+
+1. In **Dashboard → Plugins → JavaScript Injector**, edit the KefinTweaks script so it loads from your server:
+
+   ```javascript
+   const script = document.createElement("script");
+   script.src = `https://jellyfin.example.com/KefinTweaksLocal/files/kefinTweaks-plugin.js`;
+   script.async = true;
+   document.head.appendChild(script);
+   ```
+
+2. Reload the page, open the **KefinTweaks** installer, choose **Self Hosted** as the source, enter `https://jellyfin.example.com/KefinTweaksLocal/files/`, and press **Install**.
+
+Replace `https://jellyfin.example.com` with the address people use to open Jellyfin (include your base URL if you set one).
+
+## 3. Check it works
+
+- Open `https://jellyfin.example.com/KefinTweaksLocal/files/kefinTweaks-plugin.js` in a browser: you should see JavaScript.
+- Open Jellyfin with the browser's developer tools on the **Network** tab: KefinTweaks files should come from your server, not `cdn.jsdelivr.net`.
+- The **KefinTweaks Local** page shows the installed and newest versions and when it last checked.
+
+## Settings
+
+| Setting | Default | What it does |
+|---|---|---|
+| Install new releases automatically | on | Off = the task only checks and the page shows "update available". |
+| Include pre-releases | off | Count GitHub pre-releases as updates. |
+| Stay on version | blank | A tag such as `v0.5.3`. Installs that version and nothing newer. |
+| Browser cache (minutes) | 0 | 0 = browsers revalidate every load (fast "not modified" replies), so updates show immediately. |
+| GitHub repository | `ranaldsgift/KefinTweaks` | Change only to use a fork. |
+
+## How it works
+
+- Files are stored in Jellyfin's plugin data folder, `plugins/Jellyfin.Plugin.KefinTweaksLocal/versions/<tag>/`, with `state.json` recording the current and previous version. They survive plugin updates.
+- `/KefinTweaksLocal/files/...` is readable without signing in, because KefinTweaks also runs on the login page. It only serves files from the installed KefinTweaks version.
+- The admin actions (`/KefinTweaksLocal/Status`, `Releases`, `Check`, `Install`, `Rollback`) need a Jellyfin admin.
+- GitHub is asked anonymously (one or two requests per check), well under its limit of 60 requests an hour.
+
+## Building
+
+```sh
+./build.sh          # uses the .NET 10 SDK Docker image; output in dist/
+```
+
+or with the .NET 10 SDK installed: `dotnet publish Jellyfin.Plugin.KefinTweaksLocal/Jellyfin.Plugin.KefinTweaksLocal.csproj -c Release -o dist`.
+
+## License
+
+GPL-3.0. KefinTweaks is a separate project by its own authors; this plugin downloads it from GitHub and doesn't include it.

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>KefinTweaks Local</title>
+</head>
+<body>
+<div id="KefinTweaksLocalPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <style>
+                #KefinTweaksLocalPage .ktl-code { width: 100%; box-sizing: border-box; background: rgba(0,0,0,.25); color: inherit; border: 1px solid rgba(255,255,255,.15); border-radius: 4px; padding: .5em; font-family: monospace; white-space: pre; overflow-x: auto; }
+                #KefinTweaksLocalPage .ktl-msg { margin: .8em 0; min-height: 1.2em; }
+                #KefinTweaksLocalPage .ktl-status td { padding: .2em 1em .2em 0; vertical-align: top; }
+                #KefinTweaksLocalPage .ktl-err { color: #cc3333; }
+                #KefinTweaksLocalPage .ktl-ok { color: #52b54b; }
+                #KefinTweaksLocalPage .ktl-buttons button { margin-right: .5em; }
+            </style>
+
+            <h2 class="sectionTitle">KefinTweaks on this server</h2>
+            <table class="ktl-status">
+                <tr><td>Installed</td><td id="StCurrent">…</td></tr>
+                <tr><td>Newest release</td><td id="StLatest">…</td></tr>
+                <tr><td>Previous (for rollback)</td><td id="StPrevious">…</td></tr>
+                <tr><td>Last checked</td><td id="StChecked">…</td></tr>
+            </table>
+            <div class="ktl-msg fieldDescription" id="StatusMsg"></div>
+            <div class="ktl-buttons">
+                <button is="emby-button" type="button" id="UpdateBtn" class="raised emby-button"><span>Check and update now</span></button>
+                <button is="emby-button" type="button" id="RollbackBtn" class="raised emby-button"><span>Roll back</span></button>
+            </div>
+            <div class="selectContainer" style="margin-top:1.5em">
+                <select is="emby-select" id="ReleaseSelect" label="Install a specific release"></select>
+            </div>
+            <button is="emby-button" type="button" id="InstallBtn" class="raised emby-button"><span>Install this release</span></button>
+
+            <h2 class="sectionTitle" style="margin-top:2em">Point KefinTweaks at this server</h2>
+            <p class="fieldDescription">1. In <strong>Dashboard → Plugins → JavaScript Injector</strong>, change the KefinTweaks script so it loads from this server instead of jsDelivr:</p>
+            <textarea class="ktl-code" id="InjectorSnippet" rows="4" readonly></textarea>
+            <p class="fieldDescription">2. Reload the page, open the <strong>KefinTweaks</strong> installer, choose <strong>Self Hosted</strong> as the source, and enter this address, then press Install:</p>
+            <input class="ktl-code" id="RootUrl" readonly />
+            <p class="fieldDescription">Use the address people open Jellyfin on (your public URL if you use a reverse proxy). This page fills both in from the address you're on now.</p>
+
+            <h2 class="sectionTitle" style="margin-top:2em">Settings</h2>
+            <form id="KefinTweaksLocalForm">
+                <label class="checkboxContainer">
+                    <input is="emby-checkbox" type="checkbox" id="AutoUpdate" />
+                    <span>Install new KefinTweaks releases automatically</span>
+                </label>
+                <div class="fieldDescription">Runs from Dashboard → Scheduled Tasks → <em>Update KefinTweaks</em> (at startup and every 6 hours by default; change the schedule there). When off, the task only checks.</div>
+                <label class="checkboxContainer">
+                    <input is="emby-checkbox" type="checkbox" id="IncludePrereleases" />
+                    <span>Include pre-releases</span>
+                </label>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="PinnedVersion" label="Stay on version (optional)" />
+                    <div class="fieldDescription">A release tag such as v0.5.3. While set, that version is installed and nothing newer is. Leave blank to follow the newest release.</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="BrowserCacheMinutes" min="0" max="10080" label="Browser cache (minutes)" />
+                    <div class="fieldDescription">0 = browsers check with the server on every load (a quick "not modified" reply), so updates show up right away. A higher number saves those checks but an update can take that long to reach a browser.</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="Repository" label="GitHub repository" />
+                    <div class="fieldDescription">Where KefinTweaks is downloaded from, as owner/name. Leave as ranaldsgift/KefinTweaks unless you use a fork.</div>
+                </div>
+                <button is="emby-button" type="submit" class="raised button-submit block emby-button"><span>Save</span></button>
+            </form>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            var pluginId = "28e941fd-d39c-4120-9611-0236a240e950";
+            var page = document.querySelector('#KefinTweaksLocalPage');
+
+            function $(id) { return page.querySelector('#' + id); }
+
+            function api(method, path) {
+                return ApiClient.ajax({ type: method, url: ApiClient.getUrl(path), dataType: 'json' });
+            }
+
+            function errorText(err) {
+                if (err && typeof err.json === 'function') {
+                    return err.json().then(function (j) { return (j && (j.detail || j.title)) || 'Request failed.'; }, function () { return 'Request failed.'; });
+                }
+                return Promise.resolve('Request failed.');
+            }
+
+            // Jellyfin's API uses PascalCase JSON; accept camelCase too in case that ever changes.
+            function norm(o) {
+                var r = {};
+                Object.keys(o || {}).forEach(function (k) { r[k.charAt(0).toUpperCase() + k.slice(1)] = o[k]; });
+                return r;
+            }
+
+            function when(d) { return d ? new Date(d).toLocaleString() : 'never'; }
+
+            function showStatus(s) {
+                s = norm(s);
+                $('StCurrent').textContent = s.Current || 'not installed yet';
+                $('StLatest').textContent = s.LatestAvailable || 'unknown';
+                $('StPrevious').textContent = s.Previous || 'none';
+                $('StChecked').textContent = when(s.LastChecked);
+                $('RollbackBtn').disabled = !s.Previous;
+                var msg = $('StatusMsg');
+                if (s.LastError) {
+                    msg.className = 'ktl-msg fieldDescription ktl-err';
+                    msg.textContent = 'Last check failed: ' + s.LastError;
+                } else if (s.Current && s.LatestAvailable && s.Current !== s.LatestAvailable) {
+                    msg.className = 'ktl-msg fieldDescription';
+                    msg.textContent = 'An update is available.';
+                } else if (s.Current) {
+                    msg.className = 'ktl-msg fieldDescription ktl-ok';
+                    msg.textContent = 'Up to date.';
+                } else {
+                    msg.className = 'ktl-msg fieldDescription';
+                    msg.textContent = 'Press "Check and update now" to download KefinTweaks.';
+                }
+            }
+
+            function loadStatus() { return api('GET', 'KefinTweaksLocal/Status').then(showStatus); }
+
+            function loadReleases() {
+                var sel = $('ReleaseSelect');
+                return api('GET', 'KefinTweaksLocal/Releases').then(function (list) {
+                    sel.innerHTML = '';
+                    list.forEach(function (r) {
+                        r = norm(r);
+                        var o = document.createElement('option');
+                        o.value = r.Tag;
+                        o.textContent = r.Tag + (r.Prerelease ? ' (pre-release)' : '') + (r.Published ? ' · ' + new Date(r.Published).toLocaleDateString() : '');
+                        sel.appendChild(o);
+                    });
+                }, function () {
+                    sel.innerHTML = '<option value="">Could not load releases from GitHub</option>';
+                });
+            }
+
+            function action(btn, path, busyText) {
+                var msg = $('StatusMsg');
+                btn.disabled = true;
+                msg.className = 'ktl-msg fieldDescription';
+                msg.textContent = busyText;
+                return api('POST', path).then(function (s) {
+                    showStatus(s);
+                    s = norm(s);
+                    msg.textContent = (s.Current ? 'Now serving ' + s.Current + '. ' : '') + 'Reload the page to use it.';
+                }, function (err) {
+                    return errorText(err).then(function (t) {
+                        msg.className = 'ktl-msg fieldDescription ktl-err';
+                        msg.textContent = t;
+                    });
+                }).then(function () { btn.disabled = false; });
+            }
+
+            function fillSnippets() {
+                var root = ApiClient.getUrl('KefinTweaksLocal/files/');
+                $('RootUrl').value = root;
+                $('InjectorSnippet').value =
+                    'const script = document.createElement("script");\n' +
+                    'script.src = `' + root + 'kefinTweaks-plugin.js`;\n' +
+                    'script.async = true;\n' +
+                    'document.head.appendChild(script);';
+            }
+
+            page.addEventListener('pageshow', function () {
+                Dashboard.showLoadingMsg();
+                fillSnippets();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    $('AutoUpdate').checked = !!c.AutoUpdate;
+                    $('IncludePrereleases').checked = !!c.IncludePrereleases;
+                    $('PinnedVersion').value = c.PinnedVersion || '';
+                    $('BrowserCacheMinutes').value = c.BrowserCacheMinutes || 0;
+                    $('Repository').value = c.Repository || '';
+                }).then(loadStatus).then(loadReleases).finally(function () { Dashboard.hideLoadingMsg(); });
+            });
+
+            $('UpdateBtn').addEventListener('click', function () {
+                action(this, 'KefinTweaksLocal/Check?install=true', 'Checking GitHub and downloading if needed…');
+            });
+            $('RollbackBtn').addEventListener('click', function () {
+                action(this, 'KefinTweaksLocal/Rollback', 'Rolling back…');
+            });
+            $('InstallBtn').addEventListener('click', function () {
+                var v = $('ReleaseSelect').value;
+                if (!v) { return; }
+                action(this, 'KefinTweaksLocal/Install?version=' + encodeURIComponent(v), 'Downloading ' + v + '…');
+            });
+
+            $('KefinTweaksLocalForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    c.AutoUpdate = $('AutoUpdate').checked;
+                    c.IncludePrereleases = $('IncludePrereleases').checked;
+                    c.PinnedVersion = $('PinnedVersion').value.trim();
+                    c.BrowserCacheMinutes = parseInt($('BrowserCacheMinutes').value, 10) || 0;
+                    c.Repository = $('Repository').value.trim() || 'ranaldsgift/KefinTweaks';
+                    return ApiClient.updatePluginConfiguration(pluginId, c);
+                }).then(function (r) { Dashboard.processPluginConfigurationUpdateResult(r); });
+                return false;
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>
