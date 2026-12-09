@@ -15,7 +15,7 @@ Requires **Jellyfin 12**. KefinTweaks itself still needs the [JavaScript Injecto
 ## 1. Install the plugin
 
 1. In Jellyfin, open **Dashboard → Plugins → Repositories**, click **+**, and add:
-   - Name: `kylerobi plugins`
+   - Name: `KyleRobi`
    - URL: `https://raw.githubusercontent.com/kylerobi/jellyfin-plugin-repo/main/manifest.json`
 2. Open the plugin **Catalog**, find **KefinTweaks Local** (under *General*), and install it.
 3. Restart Jellyfin. On startup the plugin downloads the newest KefinTweaks release.
