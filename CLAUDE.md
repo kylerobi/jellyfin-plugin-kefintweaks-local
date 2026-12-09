@@ -46,7 +46,7 @@ To install a test build by hand:
 
 - CI (`.github/workflows/build.yml`) builds the released .NET 10 / Jellyfin 12 DLL. The manifest's `targetAbi` is `12.0.0.0`, so only Jellyfin 12+ servers are offered it.
 - To check a newer Jellyfin 12.x, build against its `Jellyfin.Controller` package, or load the built DLL with that package's assemblies and force-compile every method (`RuntimeHelpers.PrepareMethod`) to surface missing types or members.
-- For behaviour changes in downloading or serving, run a small ASP.NET host with the plugin's controllers against a local fake GitHub (a folder with a `releases` JSON file and `archive/refs/tags/<tag>.tar.gz`, served by `python3 -m http.server`). `KefinTweaksStore.ApiBase` and `WebBase` are internal so a test can point them at it.
+- For behaviour changes in downloading or serving, run a small ASP.NET host with the plugin's controllers against a local fake GitHub (a folder with a `releases` JSON file and `archive/refs/tags/<tag>.tar.gz`, served by `python3 -m http.server`). `KefinTweaksStore.ApiBase` and `WebBase` are internal so a test can point them at it; in a Jellyfin container set `KEFINTWEAKSLOCAL_TEST_API_BASE` and `KEFINTWEAKSLOCAL_TEST_WEB_BASE` instead.
 
 ## Releases
 
