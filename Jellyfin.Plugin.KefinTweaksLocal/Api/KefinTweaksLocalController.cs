@@ -17,6 +17,23 @@ public class KefinTweaksLocalController : ControllerBase
 {
     private static readonly FileExtensionContentTypeProvider ContentTypes = new();
 
+    // Appended to kefinTweaks-plugin.js so KefinTweaks' "update available" toast installs through this plugin.
+    private static readonly Lazy<byte[]> UpdateBridge = new(() =>
+    {
+        var asm = typeof(KefinTweaksLocalController).Assembly;
+        using var s = asm.GetManifestResourceStream($"{typeof(Plugin).Namespace}.Inject.updateBridge.js");
+        if (s is null)
+        {
+            return Array.Empty<byte>();
+        }
+
+        using var ms = new MemoryStream();
+        s.CopyTo(ms);
+        return ms.ToArray();
+    });
+
+    private static readonly string PluginVersion = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "0";
+
     private readonly KefinTweaksStore _store;
     private readonly ILogger<KefinTweaksLocalController> _logger;
 
@@ -64,6 +81,18 @@ public class KefinTweaksLocalController : ControllerBase
         var info = new FileInfo(full);
         // The version is part of the ETag, so switching versions (or rolling back) changes every file's tag.
         var etag = new EntityTagHeaderValue($"\"{_store.State.Current}-{info.Length:x}-{info.LastWriteTimeUtc.Ticks:x}\"");
+
+        if (string.Equals(full, root + KefinTweaksStore.EntryScript, StringComparison.Ordinal))
+        {
+            // The entry script gets the update bridge appended; the plugin version is in its ETag so a plugin update refreshes it.
+            var bridgeTag = new EntityTagHeaderValue($"\"{_store.State.Current}-{info.Length:x}-{info.LastWriteTimeUtc.Ticks:x}-p{PluginVersion}\"");
+            var original = System.IO.File.ReadAllBytes(full);
+            var combined = new byte[original.Length + UpdateBridge.Value.Length];
+            original.CopyTo(combined, 0);
+            UpdateBridge.Value.CopyTo(combined, original.Length);
+            return File(combined, contentType, info.LastWriteTimeUtc, bridgeTag);
+        }
+
         return PhysicalFile(full, contentType, info.LastWriteTimeUtc, etag, enableRangeProcessing: true);
     }
 

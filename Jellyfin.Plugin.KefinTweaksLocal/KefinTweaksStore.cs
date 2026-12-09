@@ -25,10 +25,11 @@ public partial class KefinTweaksStore
         ".git", "tests/", "pages/videos/", "pages/images/releases/"
     };
 
-    // Overridable only so tests can point at a local fake GitHub.
-    internal static string ApiBase { get; set; } = "https://api.github.com";
+    // Overridable only so tests can point at a local fake GitHub (also through these environment variables,
+    // for testing inside a Jellyfin container). Not documented for normal use.
+    internal static string ApiBase { get; set; } = Environment.GetEnvironmentVariable("KEFINTWEAKSLOCAL_TEST_API_BASE") ?? "https://api.github.com";
 
-    internal static string WebBase { get; set; } = "https://github.com";
+    internal static string WebBase { get; set; } = Environment.GetEnvironmentVariable("KEFINTWEAKSLOCAL_TEST_WEB_BASE") ?? "https://github.com";
 
     private const long MaxDownloadBytes = 600L * 1024 * 1024;
 
