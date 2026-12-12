@@ -12,6 +12,12 @@ KefinTweaks normally loads its scripts from jsDelivr (80+ files on a cold load).
 
 Requires **Jellyfin 12**. KefinTweaks itself still needs the [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) plugin.
 
+<p align="center">
+  <img src="docs/screenshots/settings.png" width="720" alt="Dashboard → KefinTweaks Local: installed and newest version, check/update and roll back buttons, release picker, the script and address to point KefinTweaks at this server, and the update settings">
+</p>
+
+<p align="center"><sub>Screenshots are from a stock Jellyfin 12.4 web client with no custom CSS.</sub></p>
+
 ## 1. Install the plugin
 
 1. In Jellyfin, open **Dashboard → Plugins → Repositories**, click **+**, and add:
