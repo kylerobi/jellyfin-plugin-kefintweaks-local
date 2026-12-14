@@ -5,6 +5,7 @@ Self-hosts [KefinTweaks](https://github.com/ranaldsgift/KefinTweaks) on your Jel
 KefinTweaks normally loads its scripts from jsDelivr (80+ files on a cold load). This plugin downloads each KefinTweaks release from GitHub, serves the files from Jellyfin itself at `/KefinTweaksLocal/files/`, and installs new releases on a schedule. No bind mounts, cron jobs or editing files inside the container.
 
 - **Automatic updates:** Dashboard → Scheduled Tasks → *Update KefinTweaks* runs at startup and every 6 hours by default. It uses the newest GitHub release (or the highest version tag if there are no releases).
+- **Update button works:** the **Update** button on KefinTweaks' "new version available" message installs the update from this server instead of opening GitHub, and the message is hidden when the server already has that version.
 - **Rollback:** the previous version is kept. One click switches back, and again switches forward.
 - **Pin a version:** stay on a tag such as `v0.5.3` until you clear it.
 - **Safe updates:** a new version is downloaded and fully unpacked before it is switched on, so browsers never see half an update. If a download fails, nothing changes.
