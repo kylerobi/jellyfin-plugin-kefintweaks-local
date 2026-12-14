@@ -61,6 +61,10 @@ Replace `https://jellyfin.example.com` with the address people use to open Jelly
 | Browser cache (minutes) | 0 | 0 = browsers revalidate every load (fast "not modified" replies), so updates show immediately. |
 | GitHub repository | `ranaldsgift/KefinTweaks` | Change only to use a fork. |
 
+## Custom CSS examples
+
+[Jellyfin-CSS](https://github.com/kylerobi/Jellyfin-CSS) has the CSS I use alongside KefinTweaks. It switches itself off when a KefinTweaks skin is selected, so it never fights the skin, and only adds button shading on top. [docs/kefintweaks.md](https://github.com/kylerobi/Jellyfin-CSS/blob/main/docs/kefintweaks.md) explains how, so you can do the same in your own CSS.
+
 ## How it works
 
 - Files are stored in Jellyfin's plugin data folder, `plugins/Jellyfin.Plugin.KefinTweaksLocal/versions/<tag>/`, with `state.json` recording the current and previous version. They survive plugin updates.
