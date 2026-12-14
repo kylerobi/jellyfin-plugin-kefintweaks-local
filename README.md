@@ -63,7 +63,7 @@ Replace `https://jellyfin.example.com` with the address people use to open Jelly
 
 ## Custom CSS examples
 
-[Jellyfin-CSS](https://github.com/kylerobi/Jellyfin-CSS) has the CSS I use alongside KefinTweaks. It switches itself off when a KefinTweaks skin is selected, so it never fights the skin, and only adds button shading on top. [docs/kefintweaks.md](https://github.com/kylerobi/Jellyfin-CSS/blob/main/docs/kefintweaks.md) explains how, so you can do the same in your own CSS.
+[Jellyfin-CSS](https://github.com/kylerobi/Jellyfin-CSS) has an example Jellyfin theme that works alongside KefinTweaks. It applies only when the "Jellyfin Default" skin is selected, so it doesn't conflict with other skins, and adds just a button shading on top of them. [docs/kefintweaks.md](https://github.com/kylerobi/Jellyfin-CSS/blob/main/docs/kefintweaks.md) explains the technique, which can be reused in any custom CSS.
 
 ## How it works
 
