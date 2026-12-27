@@ -52,6 +52,19 @@ Replace `https://jellyfin.example.com` with the address people use to open Jelly
 - Open Jellyfin with the browser's developer tools on the **Network** tab: KefinTweaks files should come from your server, not `cdn.jsdelivr.net`.
 - The **KefinTweaks Local** page shows the installed and newest versions and when it last checked.
 
+## Compatibility
+
+- **Required:** Jellyfin 12 or newer, and the [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) plugin, which loads KefinTweaks into the web client. KefinTweaks itself is downloaded by this plugin.
+- **Optional plugins:** none. [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced) and [Custom Tabs](https://github.com/kylerobi/jellyfin-plugin-custom-tabs) are separate add-ons that people often run next to KefinTweaks.
+- **Tested with:** Jellyfin 12.4 in Docker, with a local stand-in for GitHub (a folder of release archives) to test downloading, switching, rolling back and failed downloads, and on a real Jellyfin 12 server with KefinTweaks and the JavaScript Injector. Not tested: Jellyfin before 12, forks of KefinTweaks other than the one named in the settings.
+
+## Security
+
+- **This plugin keeps running someone else's JavaScript in every browser that opens your server.** It downloads each new KefinTweaks release from GitHub on a schedule and serves it to everyone. If KefinTweaks (or the GitHub repository you chose in the settings) ever shipped bad code, your viewers would run it. To stay in control, pin a version, or turn the scheduled update off, and read a release before you update.
+- The downloaded files are served at `/KefinTweaksLocal/files/` without signing in, because the scripts load on the sign-in page too. They are the same public files GitHub serves, and the address can only reach files inside the downloaded KefinTweaks folder.
+- A release is downloaded and unpacked completely before it is switched on, and any file that would unpack outside the target folder is skipped.
+- Checking, updating, rolling back, pinning and the settings need an administrator. Only the GitHub repository in the settings is contacted.
+
 ## Settings
 
 | Setting | Default | What it does |
