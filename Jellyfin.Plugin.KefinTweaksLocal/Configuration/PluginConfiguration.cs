@@ -31,4 +31,10 @@ public class PluginConfiguration : BasePluginConfiguration
     /// 0 = always ask (a quick "not modified" reply), so a new version is picked up on the next page load.
     /// </summary>
     public int BrowserCacheMinutes { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether KefinTweaks' menu links, home screen sections and other private settings are
+    /// kept out of JavaScript Injector's public script and only given to signed-in users.
+    /// </summary>
+    public bool HideSettingsUntilSignIn { get; set; } = true;
 }

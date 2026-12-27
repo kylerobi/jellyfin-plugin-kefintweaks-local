@@ -52,6 +52,11 @@
                     <input is="emby-checkbox" type="checkbox" id="IncludePrereleases" />
                     <span>Include pre-releases</span>
                 </label>
+                <label class="checkboxContainer">
+                    <input is="emby-checkbox" type="checkbox" id="HideSettingsUntilSignIn" />
+                    <span>Keep KefinTweaks settings private until sign-in</span>
+                </label>
+                <div class="fieldDescription">KefinTweaks stores its settings in a script that anyone can open without signing in. When on, that script only has what the sign-in screen needs (such as the skin), and menu links and home screen sections are sent to signed-in users only.</div>
                 <div class="inputContainer">
                     <input is="emby-input" type="text" id="PinnedVersion" label="Stay on version (optional)" />
                     <div class="fieldDescription">A release tag such as v0.5.3. While set, that version is installed and nothing newer is. Leave blank to follow the newest release.</div>
@@ -170,6 +175,7 @@
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     $('AutoUpdate').checked = !!c.AutoUpdate;
                     $('IncludePrereleases').checked = !!c.IncludePrereleases;
+                    $('HideSettingsUntilSignIn').checked = c.HideSettingsUntilSignIn !== false;
                     $('PinnedVersion').value = c.PinnedVersion || '';
                     $('BrowserCacheMinutes').value = c.BrowserCacheMinutes || 0;
                     $('Repository').value = c.Repository || '';
@@ -194,6 +200,7 @@
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     c.AutoUpdate = $('AutoUpdate').checked;
                     c.IncludePrereleases = $('IncludePrereleases').checked;
+                    c.HideSettingsUntilSignIn = $('HideSettingsUntilSignIn').checked;
                     c.PinnedVersion = $('PinnedVersion').value.trim();
                     c.BrowserCacheMinutes = parseInt($('BrowserCacheMinutes').value, 10) || 0;
                     c.Repository = $('Repository').value.trim() || 'ranaldsgift/KefinTweaks';
