@@ -4,7 +4,7 @@ Self-hosts [KefinTweaks](https://github.com/ranaldsgift/KefinTweaks) on your Jel
 
 KefinTweaks normally loads its scripts from jsDelivr (80+ files on a cold load). This plugin downloads each KefinTweaks release from GitHub, serves the files from Jellyfin itself at `/KefinTweaksLocal/files/`, and installs new releases on a schedule. No bind mounts, cron jobs or editing files inside the container.
 
-- **Sets itself up:** an existing KefinTweaks is switched from jsDelivr to your server automatically. If KefinTweaks isn't there yet, one button adds it.
+- **Sets itself up:** KefinTweaks is added automatically. If you already have it, it's switched from jsDelivr to your server and keeps its settings.
 - **Automatic updates:** Dashboard → Scheduled Tasks → *Update KefinTweaks* runs at startup and every 6 hours by default. It uses the newest GitHub release (or the highest version tag if there are no releases).
 - **Update button works:** the **Update** button on KefinTweaks' "new version available" message installs the update from this server instead of opening GitHub, and the message is hidden when the server already has that version.
 - **Rollback:** the previous version is kept. One click switches back, and again switches forward.
@@ -31,13 +31,14 @@ Requires **Jellyfin 12**. KefinTweaks itself still needs the [JavaScript Injecto
 
 This one repository lists all of my Jellyfin plugins, so you only add it once. If you already added this plugin's own repository (`https://raw.githubusercontent.com/kylerobi/jellyfin-plugin-kefintweaks-local/main/manifest.json`), it still works, but remove it after adding the shared one so the plugin isn't listed twice.
 
-## 2. Point KefinTweaks at your server
+## 2. KefinTweaks sets itself up
 
 - **KefinTweaks already loads from jsDelivr:** nothing to do. Once the files are downloaded, the plugin changes the address in the JavaScript Injector plugin's KefinTweaks script and in KefinTweaks' own settings. The rest of your settings stay as they are.
-- **KefinTweaks isn't there yet:** open **KefinTweaks Local** in the dashboard's left-hand menu and press **Set up KefinTweaks**.
+- **KefinTweaks isn't there yet:** nothing to do. It's added with its default settings once the files are downloaded. If you remove it later, it isn't added again unless you press **Set up KefinTweaks** on the plugin's page.
+- **KefinTweaks is turned off in JavaScript Injector:** it stays off until you press **Turn on and use this server**.
 - **You chose a version, a branch or your own host in KefinTweaks:** that is left alone until you press **Use this server**.
 
-Reload Jellyfin afterwards. **Stop using this server** changes it back to where it loaded from before and turns the automatic switch off. Uninstalling the plugin changes it back too, so KefinTweaks keeps working.
+Reload Jellyfin afterwards. **Stop using this server** changes it back to where it loaded from before and turns the automatic switch off. Uninstalling the plugin changes it back too, so KefinTweaks keeps working. If the plugin added KefinTweaks itself, it then loads from jsDelivr; remove it with KefinTweaks' own **Uninstall** button.
 
 If the KefinTweaks scripts in JavaScript Injector were rewritten by hand, the plugin doesn't touch them. The page then shows the two values to fill in yourself, under **Set up by hand**.
 
@@ -64,7 +65,7 @@ If the KefinTweaks scripts in JavaScript Injector were rewritten by hand, the pl
 
 | Setting | Default | What it does |
 |---|---|---|
-| Switch KefinTweaks to this server automatically | on | Changes KefinTweaks from jsDelivr to this server at startup and after each update check. |
+| Set up KefinTweaks automatically | on | Adds KefinTweaks, or changes it from jsDelivr to this server, at startup and after each update check. |
 | Install new releases automatically | on | Off = the task only checks and the page shows "update available". |
 | Include pre-releases | off | Count GitHub pre-releases as updates. |
 | Stay on version | blank | A tag such as `v0.5.3`. Installs that version and nothing newer. |

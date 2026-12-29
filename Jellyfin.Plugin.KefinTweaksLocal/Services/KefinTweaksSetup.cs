@@ -89,13 +89,13 @@ public partial class KefinTweaksSetup : IHostedService
     }
 
     /// <summary>
-    /// Switches KefinTweaks from jsDelivr to this server when that setting is on. Leaves it alone when someone chose a version,
-    /// a branch or another place to load it from, turned it off, or never added it.
+    /// Adds KefinTweaks, or switches it from jsDelivr to this server, when that setting is on. Leaves it alone when someone chose
+    /// a version, a branch or another place to load it from, turned it off, or removed it.
     /// </summary>
     public void Automatic()
     {
         // Never before the files are here: KefinTweaks would stop working.
-        if (Plugin.Instance?.Configuration.SetUpAutomatically != true || _store.CurrentDirectory is null)
+        if (Plugin.Instance is not { } plugin || !plugin.Configuration.SetUpAutomatically || _store.CurrentDirectory is null)
         {
             return;
         }
@@ -108,9 +108,17 @@ public partial class KefinTweaksSetup : IHostedService
                 // KefinTweaks' own settings decide. Until its installer has been completed, the script that loads it does.
                 var source = now.Root == Source.None ? now.Script : now.Root;
                 var usable = now.Config is not null && (now.Settings is null || (now.SettingsOn && now.Readable));
-                if (usable && (source == Source.Latest || source == Source.Local))
+                var missing = now.Config is not null && Describe(now).State == "notAdded";
+                if (missing ? !plugin.Configuration.KefinTweaksSeen : usable && (source == Source.Latest || source == Source.Local))
                 {
                     Connect(now, force: false);
+                }
+
+                // Once it has been there, someone who removes it doesn't get it back.
+                if (now.Config is not null && !plugin.Configuration.KefinTweaksSeen)
+                {
+                    plugin.Configuration.KefinTweaksSeen = true;
+                    plugin.SaveConfiguration();
                 }
             }
         }

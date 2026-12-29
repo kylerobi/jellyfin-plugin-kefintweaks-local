@@ -41,7 +41,8 @@ To install a test build by hand:
 ## Automatic setup
 
 - `KefinTweaksSetup` changes the address in JavaScript Injector's entries (by reflection): the loader script and `kefinTweaksRoot`/`kefinTweaksRootResolved` in `KefinTweaks-Config`. `KefinTweaks-injector` reads the root from there at run time, so it stays as it is.
-- Automatic only from jsDelivr `@latest` (or no version). A chosen version, branch or other host needs the button. Never before the files are downloaded, and never for entries that are off or edited by hand.
+- KefinTweaks is added automatically when it isn't there, but only once (`KefinTweaksSeen`), so removing it works.
+- Switched automatically only from jsDelivr `@latest` (or no version). A chosen version, branch or other host needs the button. Never before the files are downloaded, and never for entries that are off or edited by hand.
 - `OnUninstalling` points it back; Jellyfin doesn't call that for plugin updates. Keep that, or uninstalling breaks KefinTweaks.
 
 ## Private settings
