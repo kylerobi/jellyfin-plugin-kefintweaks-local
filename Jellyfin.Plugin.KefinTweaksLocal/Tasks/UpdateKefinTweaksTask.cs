@@ -1,3 +1,4 @@
+using Jellyfin.Plugin.KefinTweaksLocal.Services;
 using MediaBrowser.Model.Tasks;
 
 namespace Jellyfin.Plugin.KefinTweaksLocal.Tasks;
@@ -10,9 +11,12 @@ public class UpdateKefinTweaksTask : IScheduledTask
 {
     private readonly KefinTweaksStore _store;
 
-    public UpdateKefinTweaksTask(KefinTweaksStore store)
+    private readonly KefinTweaksSetup _setup;
+
+    public UpdateKefinTweaksTask(KefinTweaksStore store, KefinTweaksSetup setup)
     {
         _store = store;
+        _setup = setup;
     }
 
     public string Name => "Update KefinTweaks";
@@ -28,7 +32,16 @@ public class UpdateKefinTweaksTask : IScheduledTask
         var config = Plugin.Instance!.Configuration;
         // Always install when nothing is installed yet, so a fresh setup works without pressing anything.
         var install = config.AutoUpdate || _store.CurrentDirectory is null || !string.IsNullOrWhiteSpace(config.PinnedVersion);
-        await _store.CheckAsync(install, progress, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await _store.CheckAsync(install, progress, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            // Also when GitHub can't be reached: the files may be here already.
+            _setup.Automatic();
+        }
+
         progress.Report(100);
     }
 

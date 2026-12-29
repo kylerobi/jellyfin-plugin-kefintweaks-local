@@ -2,7 +2,6 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
-using MediaBrowser.Common.Net;
 using MediaBrowser.Controller.Configuration;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -48,15 +47,6 @@ public class PublicScriptHook
     {
         _serverConfig = serverConfig;
         _logger = logger;
-    }
-
-    private string BaseUrl
-    {
-        get
-        {
-            var b = (((NetworkConfiguration)_serverConfig.GetConfiguration("network")).BaseUrl ?? string.Empty).Trim().TrimEnd('/');
-            return b.Length == 0 || b.StartsWith('/') ? b : "/" + b;
-        }
     }
 
     public async Task InvokeAsync(HttpContext context, Func<Task> next)
@@ -130,7 +120,7 @@ public class PublicScriptHook
         try
         {
             var loader = Loader.Value
-                .Replace("'{{BASE_URL}}'", JsonSerializer.Serialize(BaseUrl), StringComparison.Ordinal)
+                .Replace("'{{BASE_URL}}'", JsonSerializer.Serialize(KefinTweaksSetup.BaseUrl(_serverConfig)), StringComparison.Ordinal)
                 .Replace("{{MARKER}}", KefinTweaksSettings.PartialMarker, StringComparison.Ordinal);
             var edited = KefinTweaksSettings.Redact(script, loader);
             if (edited is not null)

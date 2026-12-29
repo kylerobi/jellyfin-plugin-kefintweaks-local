@@ -5,6 +5,16 @@ namespace Jellyfin.Plugin.KefinTweaksLocal.Configuration;
 public class PluginConfiguration : BasePluginConfiguration
 {
     /// <summary>
+    /// Gets or sets a value indicating whether KefinTweaks is switched from jsDelivr to this server by itself.
+    /// </summary>
+    public bool SetUpAutomatically { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the address KefinTweaks loaded from before it was switched to this server. Filled in by the plugin.
+    /// </summary>
+    public string PreviousSource { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets the GitHub repository KefinTweaks is downloaded from, as owner/name.
     /// </summary>
     public string Repository { get; set; } = "ranaldsgift/KefinTweaks";
