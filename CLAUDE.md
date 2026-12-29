@@ -4,15 +4,11 @@ Jellyfin plugin (C#, `Jellyfin.Plugin.KefinTweaksLocal/`) that downloads KefinTw
 
 ## Test builds before pull requests
 
-The maintainer installs and tests every plugin change on their own Jellyfin server **before** a pull request is opened:
+The maintainer tests every plugin change on their own Jellyfin server **before** a pull request is opened, from the KyleRobi Beta catalog, not zip files:
 
-1. Commit the change and push the working branch. **Don't open a PR yet.**
-2. Build a test zip (below) and send it to the maintainer as a file. Say:
-   - the version number
-   - what changed and what to test
-   - how to install it
-3. If sending a file isn't possible, give them the link to the branch's `Build` workflow run instead. The same build is under **Artifacts** there as `kefintweaks-local_<version>`.
-4. Open the PR only after the maintainer confirms the build works. If they report a problem, fix it on the same branch and repeat.
+1. Commit the change on the working branch and push it. **Don't open a PR yet.**
+2. Push the same commit to the `beta` branch (main + the change). The `beta` job publishes a pre-release tagged `beta-<version>` and adds it to `manifest-beta.json` on main, which the KyleRobi Beta catalog reads. Tell the maintainer the version number and what to test.
+3. Open the PR only after the maintainer confirms the build works. If they report a problem, fix it on the same branch and repeat.
 
 Changes that can't affect the DLL (docs only, for example) don't need a test build. Say so and open the PR directly.
 
@@ -41,6 +37,12 @@ To install a test build by hand:
 1. Stop Jellyfin.
 2. Unzip it so `Jellyfin.Plugin.KefinTweaksLocal.dll` sits in `plugins/KefinTweaks Local_<version>/`.
 3. Start Jellyfin and check that Dashboard → Plugins shows that version.
+
+## Private settings
+
+- `PublicScriptHook` edits `/JavaScriptInjector/public.js` as it is served: `KefinTweaksSettings.Redact` keeps only `PublicKeys` of `window.KefinTweaksConfig` and adds `Inject/privateSettings.js`, which gets the rest from `/KefinTweaksLocal/Settings` (`[Authorize]`). At page load that request is synchronous on purpose: KefinTweaks' own scripts run right after it and read the settings as they load.
+- An unknown setting counts as private. Add a key to `PublicKeys` only if KefinTweaks reads it before sign-in and it holds nothing personal.
+- The signed-out copy carries a marker, and the script refuses to save it. KefinTweaks saves the whole settings object, so saving that copy would wipe the administrator's settings. Keep that check.
 
 ## Checking compatibility
 

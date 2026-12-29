@@ -1,4 +1,6 @@
 using System.Net.Mime;
+using Jellyfin.Plugin.KefinTweaksLocal.Services;
+using MediaBrowser.Common.Plugins;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -94,6 +96,23 @@ public class KefinTweaksLocalController : ControllerBase
         }
 
         return PhysicalFile(full, contentType, info.LastWriteTimeUtc, etag, enableRangeProcessing: true);
+    }
+
+    /// <summary>
+    /// KefinTweaks' complete settings, for signed-in users. The public script only has what the sign-in screen needs.
+    /// </summary>
+    [HttpGet("Settings")]
+    [Authorize]
+    public IActionResult GetSettings([FromServices] IPluginManager plugins)
+    {
+        var settings = KefinTweaksSettings.Read(plugins);
+        if (settings is null)
+        {
+            return NotFound();
+        }
+
+        Response.Headers[HeaderNames.CacheControl] = "no-store";
+        return Content(settings.ToJsonString(), MediaTypeNames.Application.Json);
     }
 
     [HttpGet("Status")]

@@ -9,6 +9,7 @@ KefinTweaks normally loads its scripts from jsDelivr (80+ files on a cold load).
 - **Rollback:** the previous version is kept. One click switches back, and again switches forward.
 - **Pin a version:** stay on a tag such as `v0.5.3` until you clear it.
 - **Safe updates:** a new version is downloaded and fully unpacked before it is switched on, so browsers never see half an update. If a download fails, nothing changes.
+- **Private settings stay private:** KefinTweaks keeps its settings in a script anyone can open. This plugin leaves only what the sign-in screen needs (such as the skin) in it, and sends menu links, home screen sections and the rest to signed-in users only.
 - Tests, CI files, demo videos and release-notes images in the KefinTweaks source are skipped, so each stored version is about 45 MB.
 
 Requires **Jellyfin 12**. KefinTweaks itself still needs the [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) plugin.
@@ -73,6 +74,7 @@ Replace `https://jellyfin.example.com` with the address people use to open Jelly
 | Include pre-releases | off | Count GitHub pre-releases as updates. |
 | Stay on version | blank | A tag such as `v0.5.3`. Installs that version and nothing newer. |
 | Browser cache (minutes) | 0 | 0 = browsers revalidate every load (fast "not modified" replies), so updates show immediately. |
+| Keep KefinTweaks settings private until sign-in | on | Leaves menu links, home screen sections and other private settings out of the public script. |
 | GitHub repository | `ranaldsgift/KefinTweaks` | Change only to use a fork. |
 
 ## Custom CSS examples
@@ -83,6 +85,7 @@ Replace `https://jellyfin.example.com` with the address people use to open Jelly
 
 - Files are stored in Jellyfin's plugin data folder, `plugins/Jellyfin.Plugin.KefinTweaksLocal/versions/<tag>/`, with `state.json` recording the current and previous version. They survive plugin updates.
 - `/KefinTweaksLocal/files/...` is readable without signing in, because KefinTweaks also runs on the login page. It only serves files from the installed KefinTweaks version.
+- KefinTweaks' settings live in the JavaScript Injector plugin, whose `/JavaScriptInjector/public.js` is readable without signing in. This plugin edits that file as it is served and never changes the saved settings. The complete settings come from `/KefinTweaksLocal/Settings`, which needs a sign-in; a small script fetches them as the page opens, or right after signing in.
 - The admin actions (`/KefinTweaksLocal/Status`, `Releases`, `Check`, `Install`, `Rollback`) need a Jellyfin admin.
 - GitHub is asked anonymously (one or two requests per check), well under its limit of 60 requests an hour.
 
