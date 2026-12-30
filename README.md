@@ -13,7 +13,7 @@ KefinTweaks normally loads its scripts from jsDelivr (80+ files on a cold load).
 - **Private settings stay private:** KefinTweaks keeps its settings in a script anyone can open. This plugin leaves only what the sign-in screen needs (such as the skin) in it, and sends menu links, home screen sections and the rest to signed-in users only.
 - Tests, CI files, demo videos and release-notes images in the KefinTweaks source are skipped, so each stored version is about 45 MB.
 
-Requires **Jellyfin 12**. KefinTweaks itself still needs the [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) plugin.
+Requires **Jellyfin 12**. KefinTweaks also needs the [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) plugin; if it's missing, this plugin's page installs it with one button.
 
 <p align="center">
   <img src="docs/screenshots/settings.png" width="720" alt="Dashboard → KefinTweaks Local: where KefinTweaks loads from, the installed and newest version, and buttons to update or go back">
@@ -37,6 +37,7 @@ This one repository lists all of my Jellyfin plugins, so you only add it once. I
 
 - **KefinTweaks already loads from jsDelivr:** nothing to do. Once the files are downloaded, the plugin changes the address in the JavaScript Injector plugin's KefinTweaks script and in KefinTweaks' own settings. The rest of your settings stay as they are.
 - **KefinTweaks isn't there yet:** nothing to do. It's added with its default settings once the files are downloaded. If you remove it later, it isn't added again unless you press **Set up KefinTweaks** on the plugin's page.
+- **JavaScript Injector isn't there yet:** open the plugin's page, press **Install JavaScript Injector** and restart Jellyfin. If none of your plugin repositories has it, its author's repository is added to them. KefinTweaks is then added by itself.
 - **KefinTweaks is turned off in JavaScript Injector:** it stays off until you press **Turn on and use this server**.
 - **You chose a version, a branch or your own host in KefinTweaks:** that is left alone until you press **Use this server**.
 
@@ -52,7 +53,7 @@ If the KefinTweaks scripts in JavaScript Injector were rewritten by hand, the pl
 
 ## Compatibility
 
-- **Required:** Jellyfin 12 or newer, and the [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) plugin, which loads KefinTweaks into the web client. KefinTweaks itself is downloaded by this plugin.
+- **Required:** Jellyfin 12 or newer, and the [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) plugin, which loads KefinTweaks into the web client. Both are taken care of: this plugin downloads KefinTweaks and adds it, and its page offers to install JavaScript Injector if it's missing.
 - **Optional plugins:** none. [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced) and [Tabs and Menus](https://github.com/kylerobi/jellyfin-plugin-tabs-and-menus) are separate add-ons that people often run next to KefinTweaks.
 - **Tested with:** Jellyfin 12.4 in Docker, with a local stand-in for GitHub (a folder of release archives) to test downloading, switching, rolling back and failed downloads, and on a real Jellyfin 12 server with KefinTweaks and the JavaScript Injector. Not tested: Jellyfin before 12, forks of KefinTweaks other than the one named in the settings.
 
@@ -61,7 +62,7 @@ If the KefinTweaks scripts in JavaScript Injector were rewritten by hand, the pl
 - **This plugin keeps running someone else's JavaScript in every browser that opens your server.** It downloads each new KefinTweaks release from GitHub on a schedule and serves it to everyone. If KefinTweaks (or the GitHub repository you chose in the settings) ever shipped bad code, your viewers would run it. To stay in control, pin a version, or turn the scheduled update off, and read a release before you update.
 - The downloaded files are served at `/KefinTweaksLocal/files/` without signing in, because the scripts load on the sign-in page too. They are the same public files GitHub serves, and the address can only reach files inside the downloaded KefinTweaks folder.
 - A release is downloaded and unpacked completely before it is switched on, and any file that would unpack outside the target folder is skipped.
-- Setup, checking, updating, rolling back, pinning and the settings need an administrator. Only the GitHub repository in the settings is contacted.
+- Setup, checking, updating, rolling back, pinning and the settings need an administrator. Only the GitHub repository in the settings is contacted. Installing JavaScript Injector with the button makes Jellyfin download it from its author's repository (or another of your plugin repositories that has it).
 
 ## Settings
 

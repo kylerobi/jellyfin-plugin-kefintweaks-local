@@ -151,6 +151,7 @@
                     <p id="SetupText" role="status">…</p>
                     <div class="ktl-actions">
                         <button is="emby-button" type="button" id="UseBtn" class="raised button-submit emby-button" hidden><span id="UseText"></span></button>
+                        <button is="emby-button" type="button" id="InjectorBtn" class="raised button-submit emby-button" hidden><span id="InjectorText"></span></button>
                         <button is="emby-button" type="button" id="LeaveBtn" class="raised emby-button" hidden><span>Stop using this server</span></button>
                     </div>
                     <div class="ktl-msg" id="SetupMsg" role="status"></div>
@@ -290,8 +291,78 @@
                 notAdded: ['KefinTweaks isn\'t on this server yet.', 'Set up KefinTweaks'],
                 off: ['KefinTweaks is turned off in JavaScript Injector.', 'Turn on and use this server'],
                 unreadable: ['The KefinTweaks scripts in JavaScript Injector were edited by hand, so they can\'t be changed from here. Follow the steps under Set up by hand.', '', 'warn'],
-                noInjector: ['KefinTweaks needs the JavaScript Injector plugin, which isn\'t running. Install it and restart Jellyfin.', '', 'warn']
+                noInjector: ['KefinTweaks needs the JavaScript Injector plugin, which isn\'t running.', '', 'warn']
             };
+
+            // JavaScript Injector, by n00bcodr. KefinTweaks can't load without it.
+            var INJECTOR = 'f5a34f7b2e8a4e6aa7223a216a81b374';
+            var INJECTOR_LIST = 'https://raw.githubusercontent.com/n00bcodr/Jellyfin-JavaScript-Injector/main/manifest.json';
+            var injectorAction = null;
+
+            function plain(guid) { return String(guid || '').replace(/-/g, '').toLowerCase(); }
+            function post(path, query) { return ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl(path, query) }); }
+
+            function askInjector(text, label, run) {
+                injectorAction = run || null;
+                $('SetupText').textContent = text;
+                $('InjectorText').textContent = label || '';
+                $('InjectorBtn').hidden = !label;
+            }
+
+            function restartForInjector() {
+                askInjector('JavaScript Injector is installed. Restart Jellyfin, and KefinTweaks is ready to use.');
+            }
+
+            // Offers what's missing: installing it, turning it on, or only a restart.
+            function checkInjector() {
+                return api('GET', 'Plugins').then(function (plugins) {
+                    var mine = plugins.map(norm).filter(function (p) { return plain(p.Id) === INJECTOR && p.Status !== 'Deleted'; });
+                    var has = function (status) { return mine.filter(function (p) { return p.Status === status; })[0]; };
+                    var off = has('Disabled');
+                    if (has('Restart')) {
+                        restartForInjector();
+                    } else if (has('Active')) {
+                        askInjector('JavaScript Injector is installed but isn\'t running. Restart Jellyfin. If that doesn\'t help, look for it in Jellyfin\'s log.');
+                    } else if (off) {
+                        askInjector('KefinTweaks needs the JavaScript Injector plugin, which is turned off.', 'Turn on JavaScript Injector', function () {
+                            return post('Plugins/' + off.Id + '/' + off.Version + '/Enable');
+                        });
+                    } else {
+                        askInjector('KefinTweaks needs the JavaScript Injector plugin by n00bcodr. It can be installed from here. If it isn\'t in your plugin catalogs, its repository is added to them.',
+                            'Install JavaScript Injector', installInjector);
+                    }
+                });
+            }
+
+            function findInjector() {
+                return api('GET', 'Packages').then(function (packages) {
+                    var item = (packages || []).map(norm).filter(function (p) { return plain(p.Guid || p.Id) === INJECTOR && (p.Versions || []).length; })[0];
+                    if (!item) return null;
+                    var v = norm(item.Versions[0]);
+                    return { name: item.Name, version: v.Version, repository: v.RepositoryUrl };
+                });
+            }
+
+            function installInjector() {
+                return findInjector().then(function (found) {
+                    if (found) return found;
+                    return api('GET', 'Repositories').then(function (list) {
+                        list = list || [];
+                        var known = list.filter(function (x) { return norm(x).Url === INJECTOR_LIST; })[0];
+                        if (known && norm(known).Enabled !== false) return null;
+                        if (known) throw new Error('Its repository is turned off under Plugins → Repositories. Turn it on and try again.');
+                        return ApiClient.ajax({
+                            type: 'POST', url: ApiClient.getUrl('Repositories'), contentType: 'application/json',
+                            data: JSON.stringify(list.concat([{ Name: 'JavaScript Injector', Url: INJECTOR_LIST, Enabled: true }]))
+                        }).then(findInjector);
+                    });
+                }).then(function (found) {
+                    if (!found) throw new Error('JavaScript Injector couldn\'t be found for this version of Jellyfin. Check that the server can reach GitHub, then try again.');
+                    var query = { assemblyGuid: INJECTOR, version: found.version };
+                    if (found.repository) query.repositoryUrl = found.repository;
+                    return post('Packages/Installed/' + encodeURIComponent(found.name), query);
+                });
+            }
 
             function showSetup(s) {
                 s = norm(s);
@@ -301,8 +372,10 @@
                 $('UseText').textContent = info[1];
                 $('UseBtn').hidden = !info[1];
                 $('LeaveBtn').hidden = s.State !== 'here';
+                $('InjectorBtn').hidden = true;
                 if (s.State === 'unreadable') $('ByHand').open = true;
                 fillSnippets(s.LocalRoot);
+                if (s.State === 'noInjector') return checkInjector().catch(function (err) { console.warn('Could not check for JavaScript Injector', err); });
             }
 
             function loadSetup() { return api('GET', 'KefinTweaksLocal/Setup').then(showSetup); }
@@ -398,6 +471,19 @@
             });
             $('UseBtn').addEventListener('click', function () {
                 changeSetup(this, 'KefinTweaksLocal/Setup/Use', 'Setting up. A first download can take a minute…', 'Done. Reload the page to use it.');
+            });
+            $('InjectorBtn').addEventListener('click', function () {
+                var btn = this;
+                if (!injectorAction) return;
+                btn.disabled = true;
+                say('SetupMsg', 'One moment…');
+                injectorAction().then(function () {
+                    say('SetupMsg', '');
+                    restartForInjector();
+                }).catch(function (err) {
+                    console.error('JavaScript Injector could not be set up', err);
+                    return (err instanceof Error ? Promise.resolve(err.message) : errorText(err)).then(function (t) { say('SetupMsg', 'That didn\'t work. ' + t, 'err'); });
+                }).then(function () { btn.disabled = false; });
             });
             $('LeaveBtn').addEventListener('click', function () {
                 changeSetup(this, 'KefinTweaksLocal/Setup/Leave', 'Changing back…', 'Done. Automatic setup is off now too.');
