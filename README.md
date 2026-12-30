@@ -31,6 +31,8 @@ Requires **Jellyfin 12**. KefinTweaks itself still needs the [JavaScript Injecto
 
 This one repository lists all of my Jellyfin plugins, so you only add it once. If you already added this plugin's own repository (`https://raw.githubusercontent.com/kylerobi/jellyfin-plugin-kefintweaks-local/main/manifest.json`), it still works, but remove it after adding the shared one so the plugin isn't listed twice.
 
+**Tabs and Menus:** KefinTweaks Local is meant to run together with [Tabs and Menus](https://github.com/kylerobi/jellyfin-plugin-tabs-and-menus). If that plugin is missing, the settings page offers to install it; if you still have Custom Tabs, it offers to replace it and keeps your tabs and settings. KefinTweaks Local works without it too.
+
 ## 2. KefinTweaks sets itself up
 
 - **KefinTweaks already loads from jsDelivr:** nothing to do. Once the files are downloaded, the plugin changes the address in the JavaScript Injector plugin's KefinTweaks script and in KefinTweaks' own settings. The rest of your settings stay as they are.
@@ -51,7 +53,7 @@ If the KefinTweaks scripts in JavaScript Injector were rewritten by hand, the pl
 ## Compatibility
 
 - **Required:** Jellyfin 12 or newer, and the [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) plugin, which loads KefinTweaks into the web client. KefinTweaks itself is downloaded by this plugin.
-- **Optional plugins:** none. [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced) and [Custom Tabs](https://github.com/kylerobi/jellyfin-plugin-custom-tabs) are separate add-ons that people often run next to KefinTweaks.
+- **Optional plugins:** none. [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced) and [Tabs and Menus](https://github.com/kylerobi/jellyfin-plugin-tabs-and-menus) are separate add-ons that people often run next to KefinTweaks.
 - **Tested with:** Jellyfin 12.4 in Docker, with a local stand-in for GitHub (a folder of release archives) to test downloading, switching, rolling back and failed downloads, and on a real Jellyfin 12 server with KefinTweaks and the JavaScript Injector. Not tested: Jellyfin before 12, forks of KefinTweaks other than the one named in the settings.
 
 ## Security
