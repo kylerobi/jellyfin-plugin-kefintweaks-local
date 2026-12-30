@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.2.0.0",
+        "changelog": "- KefinTweaks sets itself up: installing this plugin adds KefinTweaks, or switches it from jsDelivr to your server if you already have it. Nothing to copy into JavaScript Injector anymore. You can turn this off in the settings.\n- If you chose a version, a branch or your own host in KefinTweaks, that is left alone until you press Use this server.\n- Uninstalling this plugin points KefinTweaks back to where it loaded from before, so it keeps working.\n- The settings page is organized into tabs.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/kylerobi/jellyfin-plugin-kefintweaks-local/releases/download/v1.2.0/kefintweaks-local_1.2.0.0.zip",
+        "checksum": "79318627cf9ce238749f32358ed3e6fd",
+        "timestamp": "2026-12-30T01:34:54Z"
+      },
+      {
         "version": "1.1.0.0",
         "changelog": "KefinTweaks' menu links, home screen sections and other private settings are now only sent to people who are signed in. Before, anyone could read them. You can switch this off in the settings.",
         "targetAbi": "12.0.0.0",
