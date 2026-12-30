@@ -38,6 +38,13 @@ To install a test build by hand:
 2. Unzip it so `Jellyfin.Plugin.KefinTweaksLocal.dll` sits in `plugins/KefinTweaks Local_<version>/`.
 3. Start Jellyfin and check that Dashboard → Plugins shows that version.
 
+## Automatic setup
+
+- `KefinTweaksSetup` changes the address in JavaScript Injector's entries (by reflection): the loader script and `kefinTweaksRoot`/`kefinTweaksRootResolved` in `KefinTweaks-Config`. `KefinTweaks-injector` reads the root from there at run time, so it stays as it is.
+- KefinTweaks is added automatically when it isn't there, but only once (`KefinTweaksSeen`), so removing it works.
+- Switched automatically only from jsDelivr `@latest` (or no version). A chosen version, branch or other host needs the button. Never before the files are downloaded, and never for entries that are off or edited by hand.
+- `OnUninstalling` points it back; Jellyfin doesn't call that for plugin updates. Keep that, or uninstalling breaks KefinTweaks.
+
 ## Private settings
 
 - `PublicScriptHook` edits `/JavaScriptInjector/public.js` as it is served: `KefinTweaksSettings.Redact` keeps only `PublicKeys` of `window.KefinTweaksConfig` and adds `Inject/privateSettings.js`, which gets the rest from `/KefinTweaksLocal/Settings` (`[Authorize]`). At page load that request is synchronous on purpose: KefinTweaks' own scripts run right after it and read the settings as they load.

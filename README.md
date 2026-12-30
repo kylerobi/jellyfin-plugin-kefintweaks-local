@@ -4,6 +4,7 @@ Self-hosts [KefinTweaks](https://github.com/ranaldsgift/KefinTweaks) on your Jel
 
 KefinTweaks normally loads its scripts from jsDelivr (80+ files on a cold load). This plugin downloads each KefinTweaks release from GitHub, serves the files from Jellyfin itself at `/KefinTweaksLocal/files/`, and installs new releases on a schedule. No bind mounts, cron jobs or editing files inside the container.
 
+- **Sets itself up:** KefinTweaks is added automatically. If you already have it, it's switched from jsDelivr to your server and keeps its settings.
 - **Automatic updates:** Dashboard → Scheduled Tasks → *Update KefinTweaks* runs at startup and every 6 hours by default. It uses the newest GitHub release (or the highest version tag if there are no releases).
 - **Update button works:** the **Update** button on KefinTweaks' "new version available" message installs the update from this server instead of opening GitHub, and the message is hidden when the server already has that version.
 - **Rollback:** the previous version is kept. One click switches back, and again switches forward.
@@ -15,7 +16,7 @@ KefinTweaks normally loads its scripts from jsDelivr (80+ files on a cold load).
 Requires **Jellyfin 12**. KefinTweaks itself still needs the [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) plugin.
 
 <p align="center">
-  <img src="docs/screenshots/settings.png" width="720" alt="Dashboard → KefinTweaks Local: installed and newest version, check/update and roll back buttons, release picker, the script and address to point KefinTweaks at this server, and the update settings">
+  <img src="docs/screenshots/settings.png" width="720" alt="Dashboard → KefinTweaks Local: where KefinTweaks loads from, the installed and newest version, and buttons to update or go back">
 </p>
 
 <p align="center"><sub>Screenshots are from a stock Jellyfin 12.4 web client with no custom CSS.</sub></p>
@@ -30,22 +31,16 @@ Requires **Jellyfin 12**. KefinTweaks itself still needs the [JavaScript Injecto
 
 This one repository lists all of my Jellyfin plugins, so you only add it once. If you already added this plugin's own repository (`https://raw.githubusercontent.com/kylerobi/jellyfin-plugin-kefintweaks-local/main/manifest.json`), it still works, but remove it after adding the shared one so the plugin isn't listed twice.
 
-## 2. Point KefinTweaks at your server
+## 2. KefinTweaks sets itself up
 
-Open **KefinTweaks Local** in the dashboard's left-hand menu. It shows the two values below already filled in for your server.
+- **KefinTweaks already loads from jsDelivr:** nothing to do. Once the files are downloaded, the plugin changes the address in the JavaScript Injector plugin's KefinTweaks script and in KefinTweaks' own settings. The rest of your settings stay as they are.
+- **KefinTweaks isn't there yet:** nothing to do. It's added with its default settings once the files are downloaded. If you remove it later, it isn't added again unless you press **Set up KefinTweaks** on the plugin's page.
+- **KefinTweaks is turned off in JavaScript Injector:** it stays off until you press **Turn on and use this server**.
+- **You chose a version, a branch or your own host in KefinTweaks:** that is left alone until you press **Use this server**.
 
-1. In **Dashboard → Plugins → JavaScript Injector**, edit the KefinTweaks script so it loads from your server:
+Reload Jellyfin afterwards. **Stop using this server** changes it back to where it loaded from before and turns the automatic switch off. Uninstalling the plugin changes it back too, so KefinTweaks keeps working. If the plugin added KefinTweaks itself, it then loads from jsDelivr; remove it with KefinTweaks' own **Uninstall** button.
 
-   ```javascript
-   const script = document.createElement("script");
-   script.src = `https://jellyfin.example.com/KefinTweaksLocal/files/kefinTweaks-plugin.js`;
-   script.async = true;
-   document.head.appendChild(script);
-   ```
-
-2. Reload the page, open the **KefinTweaks** installer, choose **Self Hosted** as the source, enter `https://jellyfin.example.com/KefinTweaksLocal/files/`, and press **Install**.
-
-Replace `https://jellyfin.example.com` with the address people use to open Jellyfin (include your base URL if you set one).
+If the KefinTweaks scripts in JavaScript Injector were rewritten by hand, the plugin doesn't touch them. The page then shows the two values to fill in yourself, under **Set up by hand**.
 
 ## 3. Check it works
 
@@ -64,12 +59,13 @@ Replace `https://jellyfin.example.com` with the address people use to open Jelly
 - **This plugin keeps running someone else's JavaScript in every browser that opens your server.** It downloads each new KefinTweaks release from GitHub on a schedule and serves it to everyone. If KefinTweaks (or the GitHub repository you chose in the settings) ever shipped bad code, your viewers would run it. To stay in control, pin a version, or turn the scheduled update off, and read a release before you update.
 - The downloaded files are served at `/KefinTweaksLocal/files/` without signing in, because the scripts load on the sign-in page too. They are the same public files GitHub serves, and the address can only reach files inside the downloaded KefinTweaks folder.
 - A release is downloaded and unpacked completely before it is switched on, and any file that would unpack outside the target folder is skipped.
-- Checking, updating, rolling back, pinning and the settings need an administrator. Only the GitHub repository in the settings is contacted.
+- Setup, checking, updating, rolling back, pinning and the settings need an administrator. Only the GitHub repository in the settings is contacted.
 
 ## Settings
 
 | Setting | Default | What it does |
 |---|---|---|
+| Set up KefinTweaks automatically | on | Adds KefinTweaks, or changes it from jsDelivr to this server, at startup and after each update check. |
 | Install new releases automatically | on | Off = the task only checks and the page shows "update available". |
 | Include pre-releases | off | Count GitHub pre-releases as updates. |
 | Stay on version | blank | A tag such as `v0.5.3`. Installs that version and nothing newer. |
@@ -85,8 +81,9 @@ Replace `https://jellyfin.example.com` with the address people use to open Jelly
 
 - Files are stored in Jellyfin's plugin data folder, `plugins/Jellyfin.Plugin.KefinTweaksLocal/versions/<tag>/`, with `state.json` recording the current and previous version. They survive plugin updates.
 - `/KefinTweaksLocal/files/...` is readable without signing in, because KefinTweaks also runs on the login page. It only serves files from the installed KefinTweaks version.
-- KefinTweaks' settings live in the JavaScript Injector plugin, whose `/JavaScriptInjector/public.js` is readable without signing in. This plugin edits that file as it is served and never changes the saved settings. The complete settings come from `/KefinTweaksLocal/Settings`, which needs a sign-in; a small script fetches them as the page opens, or right after signing in.
-- The admin actions (`/KefinTweaksLocal/Status`, `Releases`, `Check`, `Install`, `Rollback`) need a Jellyfin admin.
+- KefinTweaks' settings live in the JavaScript Injector plugin, whose `/JavaScriptInjector/public.js` is readable without signing in. To keep them private, this plugin edits that file as it is served. The complete settings come from `/KefinTweaksLocal/Settings`, which needs a sign-in; a small script fetches them as the page opens, or right after signing in.
+- Setup changes only the address in JavaScript Injector's saved KefinTweaks entries, to a path without a host name, so it works on every address people use. A changed base URL is followed at the next start.
+- The admin actions (`/KefinTweaksLocal/Status`, `Releases`, `Check`, `Install`, `Rollback`, `Setup`) need a Jellyfin admin.
 - GitHub is asked anonymously (one or two requests per check), well under its limit of 60 requests an hour.
 
 ## Building

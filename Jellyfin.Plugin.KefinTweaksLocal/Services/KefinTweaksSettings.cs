@@ -115,7 +115,7 @@ public static partial class KefinTweaksSettings
     }
 
     /// <summary>Finds the settings object in <c>window.KefinTweaksConfig = {...};</c>.</summary>
-    private static bool Find(string script, out int start, out int end)
+    internal static bool Find(string script, out int start, out int end)
     {
         start = end = 0;
         var match = Assignment().Match(script);
@@ -125,19 +125,30 @@ public static partial class KefinTweaksSettings
         }
 
         start = match.Index + match.Length - 1;
+        if (ObjectAt(script, start) is not { } found)
+        {
+            // Edited by hand into something that isn't JSON.
+            return false;
+        }
+
+        end = found;
+        return true;
+    }
+
+    /// <summary>Where the JSON object that starts at <paramref name="start"/> ends, or null if it isn't valid JSON.</summary>
+    internal static int? ObjectAt(string script, int start)
+    {
         var bytes = Encoding.UTF8.GetBytes(script[start..]);
         try
         {
             var reader = new Utf8JsonReader(bytes);
             reader.Read();
             reader.Skip();
-            end = start + Encoding.UTF8.GetCharCount(bytes, 0, (int)reader.BytesConsumed);
-            return true;
+            return start + Encoding.UTF8.GetCharCount(bytes, 0, (int)reader.BytesConsumed);
         }
         catch (JsonException)
         {
-            // Edited by hand into something that isn't JSON.
-            return false;
+            return null;
         }
     }
 

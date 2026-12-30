@@ -37,11 +37,13 @@ public class KefinTweaksLocalController : ControllerBase
     private static readonly string PluginVersion = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "0";
 
     private readonly KefinTweaksStore _store;
+    private readonly KefinTweaksSetup _setup;
     private readonly ILogger<KefinTweaksLocalController> _logger;
 
-    public KefinTweaksLocalController(KefinTweaksStore store, ILogger<KefinTweaksLocalController> logger)
+    public KefinTweaksLocalController(KefinTweaksStore store, KefinTweaksSetup setup, ILogger<KefinTweaksLocalController> logger)
     {
         _store = store;
+        _setup = setup;
         _logger = logger;
     }
 
@@ -145,17 +147,55 @@ public class KefinTweaksLocalController : ControllerBase
     public Task<IActionResult> Install([FromQuery] string version, CancellationToken ct = default)
         => Run(() => _store.InstallAsync(version, null, ct));
 
+    /// <summary>Where KefinTweaks loads from now.</summary>
+    [HttpGet("Setup")]
+    [Authorize(Policy = "RequiresElevation")]
+    public ActionResult<SetupStatus> GetSetup() => _setup.Status();
+
+    /// <summary>Makes KefinTweaks load from this server, downloading it first if needed.</summary>
+    [HttpPost("Setup/Use")]
+    [Authorize(Policy = "RequiresElevation")]
+    public Task<IActionResult> UseThisServer(CancellationToken ct = default)
+        => Run(async () =>
+        {
+            if (_store.CurrentDirectory is null)
+            {
+                await _store.CheckAsync(true, null, ct).ConfigureAwait(false);
+            }
+
+            return _setup.Use();
+        });
+
+    /// <summary>Makes KefinTweaks load from where it did before, and keeps it there.</summary>
+    [HttpPost("Setup/Leave")]
+    [Authorize(Policy = "RequiresElevation")]
+    public Task<IActionResult> StopUsingThisServer()
+        => Run(() =>
+        {
+            var plugin = Plugin.Instance!;
+            plugin.Configuration.SetUpAutomatically = false;
+            plugin.SaveConfiguration();
+            return Task.FromResult(_setup.Leave());
+        });
+
     [HttpPost("Rollback")]
     [Authorize(Policy = "RequiresElevation")]
     public Task<IActionResult> Rollback(CancellationToken ct = default)
         => Run(() => _store.RollbackAsync(ct));
 
-    private async Task<IActionResult> Run(Func<Task> action)
+    private Task<IActionResult> Run(Func<Task> action)
+        => Run(async () =>
+        {
+            await action().ConfigureAwait(false);
+            _setup.Automatic();
+            return _store.State;
+        });
+
+    private async Task<IActionResult> Run<T>(Func<Task<T>> action)
     {
         try
         {
-            await action().ConfigureAwait(false);
-            return Ok(_store.State);
+            return Ok(await action().ConfigureAwait(false));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
