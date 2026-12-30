@@ -20,19 +20,10 @@ public class KefinTweaksLocalController : ControllerBase
     private static readonly FileExtensionContentTypeProvider ContentTypes = new();
 
     // Appended to kefinTweaks-plugin.js so KefinTweaks' "update available" toast installs through this plugin.
-    private static readonly Lazy<byte[]> UpdateBridge = new(() =>
-    {
-        var asm = typeof(KefinTweaksLocalController).Assembly;
-        using var s = asm.GetManifestResourceStream($"{typeof(Plugin).Namespace}.Inject.updateBridge.js");
-        if (s is null)
-        {
-            return Array.Empty<byte>();
-        }
+    private static readonly Lazy<byte[]> UpdateBridge = new(() => Script("updateBridge.js"));
 
-        using var ms = new MemoryStream();
-        s.CopyTo(ms);
-        return ms.ToArray();
-    });
+    // Appended to the script that loads the home sections, so they're drawn with the items the browser kept.
+    private static readonly Lazy<byte[]> HomeRows = new(() => Script("homeRows.js"));
 
     private static readonly string PluginVersion = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "0";
 
@@ -86,15 +77,19 @@ public class KefinTweaksLocalController : ControllerBase
         // The version is part of the ETag, so switching versions (or rolling back) changes every file's tag.
         var etag = new EntityTagHeaderValue($"\"{_store.State.Current}-{info.Length:x}-{info.LastWriteTimeUtc.Ticks:x}\"");
 
-        if (string.Equals(full, root + KefinTweaksStore.EntryScript, StringComparison.Ordinal))
+        var addition = string.Equals(full, root + KefinTweaksStore.EntryScript, StringComparison.Ordinal) ? UpdateBridge.Value
+            : Plugin.Instance.Configuration.ShowHomeSectionsTogether && string.Equals(full, Path.Combine(root, "scripts", "sectionHelper.js"), StringComparison.Ordinal) ? HomeRows.Value
+            : null;
+        if (addition is not null)
         {
-            // The entry script gets the update bridge appended; the plugin version is in its ETag so a plugin update refreshes it.
-            var bridgeTag = new EntityTagHeaderValue($"\"{_store.State.Current}-{info.Length:x}-{info.LastWriteTimeUtc.Ticks:x}-p{PluginVersion}\"");
+            // The plugin version is in the ETag so a plugin update refreshes it.
+            var editedTag = new EntityTagHeaderValue($"\"{_store.State.Current}-{info.Length:x}-{info.LastWriteTimeUtc.Ticks:x}-p{PluginVersion}\"");
             var original = System.IO.File.ReadAllBytes(full);
-            var combined = new byte[original.Length + UpdateBridge.Value.Length];
+            var combined = new byte[original.Length + addition.Length];
             original.CopyTo(combined, 0);
-            UpdateBridge.Value.CopyTo(combined, original.Length);
-            return File(combined, contentType, info.LastWriteTimeUtc, bridgeTag);
+            addition.CopyTo(combined, original.Length);
+            // Without the file's date: a browser that only compares dates would keep the script from before a change here.
+            return File(combined, contentType, null, editedTag);
         }
 
         return PhysicalFile(full, contentType, info.LastWriteTimeUtc, etag, enableRangeProcessing: true);
@@ -182,6 +177,19 @@ public class KefinTweaksLocalController : ControllerBase
     [Authorize(Policy = "RequiresElevation")]
     public Task<IActionResult> Rollback(CancellationToken ct = default)
         => Run(() => _store.RollbackAsync(ct));
+
+    private static byte[] Script(string name)
+    {
+        using var s = typeof(Plugin).Assembly.GetManifestResourceStream($"{typeof(Plugin).Namespace}.Inject.{name}");
+        if (s is null)
+        {
+            return [];
+        }
+
+        using var ms = new MemoryStream();
+        s.CopyTo(ms);
+        return ms.ToArray();
+    }
 
     private Task<IActionResult> Run(Func<Task> action)
         => Run(async () =>

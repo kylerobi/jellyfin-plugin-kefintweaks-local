@@ -53,4 +53,10 @@ public class PluginConfiguration : BasePluginConfiguration
     /// kept out of JavaScript Injector's public script and only given to signed-in users.
     /// </summary>
     public bool HideSettingsUntilSignIn { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the home sections are drawn with the items the browser kept from last time,
+    /// instead of as empty placeholders that fill one by one.
+    /// </summary>
+    public bool ShowHomeSectionsTogether { get; set; } = true;
 }

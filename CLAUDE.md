@@ -46,6 +46,12 @@ To install a test build by hand:
 - Without JavaScript Injector the settings page offers to install it (`checkInjector` in `configPage.html`), adding n00bcodr's repository only if no catalog has it. Always behind the button: it's someone else's plugin.
 - `OnUninstalling` points it back; Jellyfin doesn't call that for plugin updates. Keep that, or uninstalling breaks KefinTweaks.
 
+## Home sections
+
+- `Inject/homeRows.js` is added to KefinTweaks' `scripts/sectionHelper.js` as it is served (setting `ShowHomeSectionsTogether`). It wraps `loadSectionForRendering`: a section that had items last time waits up to 300 ms for the items KefinTweaks keeps in IndexedDB, one that was empty is left out and added later if it gets items. KefinTweaks replaces old items itself (`applyProgressiveEnhancement`).
+- KefinTweaks doesn't draw the home screen if one of its sections is already there, so late ones wait until its own are drawn.
+- Anything unexpected must return the section unchanged. After a KefinTweaks update, check that `sectionHelper.loadSectionForRendering`, `result.ensureData`, `refreshPromise`, `isStale` and `cardBuilder.renderProgressiveSections` still work this way.
+
 ## Private settings
 
 - `PublicScriptHook` edits `/JavaScriptInjector/public.js` as it is served: `KefinTweaksSettings.Redact` keeps only `PublicKeys` of `window.KefinTweaksConfig` and adds `Inject/privateSettings.js`, which gets the rest from `/KefinTweaksLocal/Settings` (`[Authorize]`). At page load that request is synchronous on purpose: KefinTweaks' own scripts run right after it and read the settings as they load.
