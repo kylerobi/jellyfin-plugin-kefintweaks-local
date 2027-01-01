@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.3.0.136",
+        "changelog": "- The home sections now appear together instead of piece by piece, from the second visit on. Newer items still load in the background. Turn it off with \"Show home sections together\" in the plugin's settings.\n- Continue Watching and Next Up now come first instead of pushing in above the other home sections later. This also works for the rows of the Home Screen Sections plugin.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/kylerobi/jellyfin-plugin-kefintweaks-local/releases/download/beta-1.3.0.136/kefintweaks-local_1.3.0.136.zip",
+        "checksum": "e27bc557aeaf32cee3e27fa1ef807f8c",
+        "timestamp": "2027-01-01T00:02:39Z"
+      },
+      {
         "version": "1.3.0.133",
         "changelog": "- The home sections now appear together instead of piece by piece, from the second visit on. Newer items still load in the background. Turn it off with \"Show home sections together\" in the plugin's settings.",
         "targetAbi": "12.0.0.0",
