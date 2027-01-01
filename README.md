@@ -7,7 +7,7 @@ KefinTweaks normally loads its scripts from jsDelivr (80+ files on a cold load).
 - **Sets itself up:** KefinTweaks is added automatically. If you already have it, it's switched from jsDelivr to your server and keeps its settings.
 - **Automatic updates:** Dashboard → Scheduled Tasks → *Update KefinTweaks* runs at startup and every 6 hours by default. It uses the newest GitHub release (or the highest version tag if there are no releases).
 - **Update button works:** the **Update** button on KefinTweaks' "new version available" message installs the update from this server instead of opening GitHub, and the message is hidden when the server already has that version.
-- **Home sections appear together:** KefinTweaks normally draws every home section empty and fills them one by one. This plugin shows them right away with the items your browser kept from last time, while newer ones load. Continue Watching and Next Up come first: the other sections wait for them (1.5 seconds at most) instead of being pushed down. This also works for the rows of the Home Screen Sections plugin (3 seconds at most, and only until the browser has kept them once).
+- **Home sections appear together:** KefinTweaks normally draws every home section empty and fills them one by one. This plugin shows them right away with the items your browser kept from last time, while newer ones load. Continue Watching and Next Up come first: the other sections wait for them (1.5 seconds at most) instead of being pushed down. This also works for the rows of the [Home Screen Sections](https://github.com/IAmParadox27/jellyfin-plugin-home-sections) plugin; see [Compatibility](#compatibility).
 - **Rollback:** the previous version is kept. One click switches back, and again switches forward.
 - **Pin a version:** stay on a tag such as `v0.5.3` until you clear it.
 - **Safe updates:** a new version is downloaded and fully unpacked before it is switched on, so browsers never see half an update. If a download fails, nothing changes.
@@ -56,6 +56,7 @@ If the KefinTweaks scripts in JavaScript Injector were rewritten by hand, the pl
 
 - **Required:** Jellyfin 12 or newer, and the [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) plugin, which loads KefinTweaks into the web client. Both are taken care of: this plugin downloads KefinTweaks and adds it, and its page offers to install JavaScript Injector if it's missing.
 - **Optional plugins:** none. [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced) and [Tabs and Menus](https://github.com/kylerobi/jellyfin-plugin-tabs-and-menus) are separate add-ons that people often run next to KefinTweaks.
+- **Works with [Home Screen Sections](https://github.com/IAmParadox27/jellyfin-plugin-home-sections):** both plugins can add rows to the same home page. That plugin shows a row only when the server has answered for it, so a slow Continue Watching or Next Up row would push in above the others. With **Show home sections together** on, its *Continue Watching / Next Up*, *Continue Watching*, *Next Up* and *My Media* rows start with the items from last time, and the other rows wait for the first three. On the first visit in a browser they wait 3 seconds at most. Nothing in that plugin or its settings is changed, its other rows load as usual, and it isn't required. Tested with version 3.0.4.
 - **Tested with:** Jellyfin 12.4 in Docker, with a local stand-in for GitHub (a folder of release archives) to test downloading, switching, rolling back and failed downloads, and on a real Jellyfin 12 server with KefinTweaks and the JavaScript Injector. Not tested: Jellyfin before 12, forks of KefinTweaks other than the one named in the settings.
 
 ## Security
@@ -75,7 +76,7 @@ If the KefinTweaks scripts in JavaScript Injector were rewritten by hand, the pl
 | Stay on version | blank | A tag such as `v0.5.3`. Installs that version and nothing newer. |
 | Browser cache (minutes) | 0 | 0 = browsers revalidate every load (fast "not modified" replies), so updates show immediately. |
 | Keep KefinTweaks settings private until sign-in | on | Leaves menu links, home screen sections and other private settings out of the public script. |
-| Show home sections together | on | Draws KefinTweaks' home sections with the items from last time. The others wait briefly for Continue Watching and Next Up. Off = they fill in one by one, as KefinTweaks does itself. |
+| Show home sections together | on | Draws KefinTweaks' home sections with the items from last time. The others wait briefly for Continue Watching and Next Up. Includes those rows of Home Screen Sections. Off = they fill in one by one, as KefinTweaks and Home Screen Sections do themselves. |
 | GitHub repository | `ranaldsgift/KefinTweaks` | Change only to use a fork. |
 
 ## Custom CSS examples
