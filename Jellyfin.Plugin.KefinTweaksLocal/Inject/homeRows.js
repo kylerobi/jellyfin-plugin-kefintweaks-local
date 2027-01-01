@@ -4,6 +4,8 @@
 // then fills it, or removes it when it turns out to be empty, so the page builds up piece by piece. Here a section that had
 // items last time waits a moment for its kept items before it's drawn, and one that was empty is left out until it has some.
 // Newer items still load behind it, and KefinTweaks puts them in place as before. Anything unexpected goes the usual way.
+// Continue Watching and Next Up come first: KefinTweaks draws all sections in one go, so the others wait for these, for a limited
+// time, and never push in above sections that are already there.
 (function () {
     'use strict';
     var helper = window.sectionHelper;
@@ -11,6 +13,9 @@
     helper.__kefinTweaksLocalRows = true;
 
     var WAIT = 300;      // ms, for all sections of one page together
+    var FIRST = { continueWatching: 1, nextUp: 1, continueWatchingAndNextUp: 1 };
+    var WAIT_FIRST = 1500;       // ms, for the sections above when the browser has nothing kept of them
+    var WAIT_FIRST_EMPTY = 700;  // ms, when they were empty last time and probably still are
     var AT_ONCE = 8;     // sections to get before they scroll into view
     var KEEP = 200;      // sections to remember per person
     var CONTAINER = '.homePage:not(.hide) #homeTab .sections';
@@ -91,22 +96,80 @@
         });
     }
 
-    helper.loadSectionForRendering = async function (cfg) {
-        var section = await load.apply(this, arguments);
-        try {
-            if (!section || !section.result || typeof section.result.ensureData !== 'function' || !isHomeSection(section.config)
-                || !onHome() || drawn(String(section.config.id))) {
-                return section;
-            }
+    function use(section, items, kept) {
+        section.result.data = { Items: items };
+        section.result.isStale = kept;
+    }
 
+    // The kept items when there are any, otherwise the server's answer.
+    function firstItems(section, key, keptAreDrawn) {
+        return follow(section, key).then(function (items) {
+            var newer = section.result.refreshPromise;
+            if (!newer || (items && items.length && keptAreDrawn)) return { items: items, kept: !!newer };
+            return newer.then(function (fresh) { return { items: itemsOf(fresh), kept: false }; });
+        });
+    }
+
+    async function drawsKept() {
+        var config = await window.KefinHomeScreen.getConfig();
+        return !!config && !!config.HOME_SETTINGS && config.HOME_SETTINGS.showStaleDataBeforeRefresh === true;
+    }
+
+    function within(promise, ms) {
+        return Promise.race([
+            promise.catch(function () { return null; }),
+            new Promise(function (resolve) { setTimeout(resolve, ms, null); })
+        ]);
+    }
+
+    // The section's place on the page: KefinTweaks asks for them in order, but they don't get ready in order.
+    function place(cfg) {
+        try {
+            if (!isHomeSection(cfg) || !onHome()) return null;
             var key = storageKey();
             var now = performance.now();
             if (!batch || batch.key !== key || now - batch.start > 1500) {
-                batch = { key: key, start: now, rows: remembered(key), count: 0 };
+                batch = { key: key, start: now, rows: remembered(key), count: 0, asked: 0 };
+            }
+            return { batch: batch, number: batch.asked++ };
+        } catch (e) {
+            return null;
+        }
+    }
+
+    helper.loadSectionForRendering = async function (cfg) {
+        var spot = place(cfg);
+        var section = await load.apply(this, arguments);
+        try {
+            if (!spot || !section || !section.result || typeof section.result.ensureData !== 'function'
+                || !isHomeSection(section.config) || !onHome() || drawn(String(section.config.id))) {
+                return section;
             }
 
+            var batch = spot.batch;
+            var key = batch.key;
             var id = String(section.config.id);
             var before = Object.prototype.hasOwnProperty.call(batch.rows, id) ? batch.rows[id] : undefined;
+
+            // One far down doesn't hold up the rest.
+            if (spot.number < AT_ONCE && Object.prototype.hasOwnProperty.call(FIRST, id)) {
+                batch.count++;
+                var answer = firstItems(section, key, await drawsKept());
+                var first = await within(answer, before === 0 ? WAIT_FIRST_EMPTY : WAIT_FIRST);
+                if (first && first.items) {
+                    if (!first.items.length) return null;
+                    use(section, first.items, first.kept);
+                } else if (before === 0) {
+                    answer.then(function (late) {
+                        if (!late.items || !late.items.length) return;
+                        use(section, late.items, late.kept);
+                        addLate(section, 40);
+                    }).catch(function () { });
+                    return null;
+                }
+                return section;
+            }
+
             if (before !== 0 && (before !== 1 || batch.count >= AT_ONCE)) {
                 // Not seen before, or further down: KefinTweaks' usual way. Remember it once it's loaded anyway.
                 var ensure = section.result.ensureData;
@@ -126,26 +189,21 @@
             if (before === 0) {
                 // Those further down would otherwise compete with the sections people see first.
                 new Promise(function (resolve) { setTimeout(resolve, batch.count >= AT_ONCE ? 1500 : 0); }).then(function () {
-                    return follow(section, key);
-                }).then(function (items) {
-                    if (!items || !items.length) return;
-                    section.result.data = { Items: items };
-                    section.result.isStale = !!section.result.refreshPromise;
+                    return firstItems(section, key, true);
+                }).then(function (late) {
+                    if (!late.items || !late.items.length) return;
+                    use(section, late.items, late.kept);
                     addLate(section, 40);
                 }).catch(function () { });
                 return null;
             }
 
             batch.count++;
-            var left = Math.max(0, WAIT - (now - batch.start));
-            var items = await Promise.race([
-                follow(section, key).catch(function () { return null; }),
-                new Promise(function (resolve) { setTimeout(resolve, left, null); })
-            ]);
+            var left = Math.max(0, WAIT - (performance.now() - batch.start));
+            var items = await within(follow(section, key), left);
             if (items && items.length) {
-                section.result.data = { Items: items };
-                section.result.isStale = !!section.result.refreshPromise;
-            } else if (items) {
+                use(section, items, !!section.result.refreshPromise);
+            } else if (items && !section.result.refreshPromise) {
                 return null;
             }
         } catch (e) {

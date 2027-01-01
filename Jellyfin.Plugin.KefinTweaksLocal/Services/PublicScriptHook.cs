@@ -29,16 +29,14 @@ public class PublicScriptStartupFilter : IStartupFilter
 
 /// <summary>
 /// Takes the private part of KefinTweaks' settings out of JavaScript Injector's public script as Jellyfin serves it, and
-/// adds a small loader that fetches them for signed-in users. Nothing in the other plugin or its settings is changed.
+/// adds a small loader that fetches them for signed-in users. Also adds the script for the first home rows, which has to run
+/// before Jellyfin draws them. Nothing in the other plugin or its settings is changed.
 /// </summary>
 public class PublicScriptHook
 {
-    private static readonly Lazy<string> Loader = new(() =>
-    {
-        using var stream = typeof(PublicScriptHook).Assembly.GetManifestResourceStream($"{typeof(Plugin).Namespace}.Inject.privateSettings.js")!;
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    });
+    private static readonly Lazy<string> Loader = new(() => Script("privateSettings.js"));
+
+    private static readonly Lazy<string> HomeFirst = new(() => Script("homeFirst.js"));
 
     private readonly IServerConfigurationManager _serverConfig;
     private readonly ILogger<PublicScriptHook> _logger;
@@ -55,7 +53,8 @@ public class PublicScriptHook
         var path = context.Request.Path.Value ?? string.Empty;
         if (!path.EndsWith("/JavaScriptInjector/public.js", StringComparison.OrdinalIgnoreCase)
             || !HttpMethods.IsGet(context.Request.Method)
-            || Plugin.Instance?.Configuration.HideSettingsUntilSignIn != true)
+            || Plugin.Instance?.Configuration is not { } config
+            || (!config.HideSettingsUntilSignIn && !config.ShowHomeSectionsTogether))
         {
             await next().ConfigureAwait(false);
             return;
@@ -83,13 +82,21 @@ public class PublicScriptHook
         var bytes = buffer.ToArray();
         if (context.Response.StatusCode == StatusCodes.Status200OK && context.Response.Headers.ContentEncoding.Count == 0)
         {
-            var edited = Edit(Encoding.UTF8.GetString(bytes));
+            var script = Encoding.UTF8.GetString(bytes);
+            var edited = config.HideSettingsUntilSignIn ? Edit(script) : null;
+            if (config.ShowHomeSectionsTogether)
+            {
+                edited = HomeFirst.Value + "\n" + (edited ?? script);
+            }
+
+
             if (edited is not null)
             {
                 bytes = Encoding.UTF8.GetBytes(edited);
                 context.Response.Headers.ETag = default;
                 context.Response.Headers.LastModified = default;
-                context.Response.Headers.CacheControl = "no-cache";
+                // "private": Cloudflare gives a plain "no-cache" file hours in the browser.
+                context.Response.Headers.CacheControl = "private, no-cache";
             }
 
             if (gzip && bytes.Length > 1024)
@@ -108,6 +115,13 @@ public class PublicScriptHook
 
         context.Response.ContentLength = bytes.Length;
         await original.WriteAsync(bytes, context.RequestAborted).ConfigureAwait(false);
+    }
+
+    private static string Script(string name)
+    {
+        using var stream = typeof(PublicScriptHook).Assembly.GetManifestResourceStream($"{typeof(Plugin).Namespace}.Inject.{name}")!;
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
     }
 
     private string? Edit(string script)

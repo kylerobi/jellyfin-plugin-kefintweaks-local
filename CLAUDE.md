@@ -49,7 +49,10 @@ To install a test build by hand:
 ## Home sections
 
 - `Inject/homeRows.js` is added to KefinTweaks' `scripts/sectionHelper.js` as it is served (setting `ShowHomeSectionsTogether`). It wraps `loadSectionForRendering`: a section that had items last time waits up to 300 ms for the items KefinTweaks keeps in IndexedDB, one that was empty is left out and added later if it gets items. KefinTweaks replaces old items itself (`applyProgressiveEnhancement`).
+- `FIRST` (Continue Watching, Next Up) is waited for, kept items or the server's answer, up to `WAIT_FIRST`. `renderProgressiveSections` awaits every section and then adds them all at once, so waiting for these holds the others too.
 - KefinTweaks doesn't draw the home screen if one of its sections is already there, so late ones wait until its own are drawn.
+- `Inject/homeFirst.js` does the same for the **Home Screen Sections** plugin (IAmParadox27), whose rows aren't KefinTweaks': `PublicScriptHook` puts it in front of `/JavaScriptInjector/public.js`, since it must wrap `fetch` before Jellyfin draws the home page. It relies on `/HomeScreen/Meta`, `/Sections`, `/Section/<name>`, the row's class (`[data-page].<name>`) and `itemsContainer.refreshItems`. Other rows wait invisibly (`visibility`, so their size and observers stay right), only until these are drawn or a limit is up. Every path must end in `release()`.
+- Test both plugins together. Home Screen Sections' web code can run without its server part: take the patched chunk with `HomeScreen/Meta` from a server that has it, and answer `/HomeScreen/*` in Playwright.
 - Anything unexpected must return the section unchanged. After a KefinTweaks update, check that `sectionHelper.loadSectionForRendering`, `result.ensureData`, `refreshPromise`, `isStale` and `cardBuilder.renderProgressiveSections` still work this way.
 
 ## Private settings

@@ -32,6 +32,8 @@
     <EmbeddedResource Include="Inject\updateBridge.js" />
     <None Remove="Inject\homeRows.js" />
     <EmbeddedResource Include="Inject\homeRows.js" />
+    <None Remove="Inject\homeFirst.js" />
+    <EmbeddedResource Include="Inject\homeFirst.js" />
     <None Remove="Inject\privateSettings.js" />
     <EmbeddedResource Include="Inject\privateSettings.js" />
   </ItemGroup>
