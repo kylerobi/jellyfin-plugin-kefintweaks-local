@@ -213,6 +213,13 @@
                     </div>
                 </section>
                 <section class="ktl-card">
+                    <h2>Home screen</h2>
+                    <div class="ktl-opt">
+                        <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="ShowHomeSectionsTogether" /><span>Show home sections together</span></label>
+                        <div class="fieldDescription">Shows KefinTweaks' home sections right away with the items from last time, while newer ones load. The others wait briefly for Continue Watching and Next Up. When off, they fill in one by one.</div>
+                    </div>
+                </section>
+                <section class="ktl-card">
                     <h2>Privacy</h2>
                     <div class="ktl-opt">
                         <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="HideSettingsUntilSignIn" /><span>Keep KefinTweaks settings private until sign-in</span></label>
@@ -459,6 +466,7 @@
                     $('AutoUpdate').checked = !!c.AutoUpdate;
                     $('IncludePrereleases').checked = !!c.IncludePrereleases;
                     $('HideSettingsUntilSignIn').checked = c.HideSettingsUntilSignIn !== false;
+                    $('ShowHomeSectionsTogether').checked = c.ShowHomeSectionsTogether !== false;
                     $('PinnedVersion').value = c.PinnedVersion || '';
                     $('BrowserCacheMinutes').value = c.BrowserCacheMinutes || 0;
                     $('Repository').value = c.Repository || '';
@@ -510,6 +518,7 @@
                     c.AutoUpdate = $('AutoUpdate').checked;
                     c.IncludePrereleases = $('IncludePrereleases').checked;
                     c.HideSettingsUntilSignIn = $('HideSettingsUntilSignIn').checked;
+                    c.ShowHomeSectionsTogether = $('ShowHomeSectionsTogether').checked;
                     c.PinnedVersion = $('PinnedVersion').value.trim();
                     c.BrowserCacheMinutes = parseInt($('BrowserCacheMinutes').value, 10) || 0;
                     c.Repository = $('Repository').value.trim() || 'ranaldsgift/KefinTweaks';
